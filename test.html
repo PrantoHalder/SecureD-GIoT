@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureD-GIoT - Integrated DDoS Detection & Mitigation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #95a5a6;
+            animation: pulse-gray 2s infinite;
+        }
+
+        .status-indicator.online {
+            background: #27ae60;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(39, 174, 96, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
+        }
+
+        @keyframes pulse-gray {
+            0% { box-shadow: 0 0 0 0 rgba(149, 165, 166, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(149, 165, 166, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(149, 165, 166, 0); }
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .form-section {
+            padding: 30px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .form-section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .form-section.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-section h3 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-section h3::before {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+            font-size: 0.95rem;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            background: white;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            padding: 15px 30px;
+            margin: 10px 10px 10px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        button.success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .response {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-left: 5px solid #3498db;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            display: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response.success {
+            background: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+
+        .response.error {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+
+        .response.info {
+            background: #d1ecf1;
+            border-left-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .help-text {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card h4 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ SecureD-GIoT - Integrated DDoS Detection System</h1>
+            <p>Multi-Controller SDN with Blockchain-based Mitigation</p>
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-indicator" id="blockchainStatus"></span>
+                    <span>Blockchain: <strong id="blockchainText">Checking...</strong></span>
+                </div>
+                <div class="status-item">
+                    <span class="status-indicator" id="integrationStatus"></span>
+                    <span>Integration API: <strong id="integrationText">Checking...</strong></span>
+                </div>
+                <div class="status-item">
+                    <span class="status-indicator" id="sdnStatus"></span>
+                    <span>SDN Controllers: <strong id="sdnText">Ready</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- DDoS Detection Section -->
+            <div class="form-section">
+                <h3>🚨 DDoS Attack Detection & Mitigation</h3>
+                
+                <div class="form-group">
+                    <label for="controllerId">Controller ID <span class="required">*</span></label>
+                    <select id="controllerId">
+                        <option value="ctrl_primary_01">Primary Controller (ctrl_primary_01)</option>
+                        <option value="ctrl_backup_01">Backup Controller (ctrl_backup_01)</option>
+                        <option value="ctrl_secondary_01">Secondary Controller (ctrl_secondary_01)</option>
+                    </select>
+                    <div class="help-text">Which SDN controller detected the attack</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="switchId">Switch ID <span class="required">*</span></label>
+                    <input type="text" id="switchId" placeholder="e.g., s1, s2, s3" value="s1">
+                    <div class="help-text">OpenFlow switch where attack was detected</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="sourceIp">Source IP Address <span class="required">*</span></label>
+                    <input type="text" id="sourceIp" placeholder="e.g., 192.168.1.100" value="192.168.1.100">
+                    <div class="help-text">IP address of the attacker</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="destIp">Target IP Address <span class="required">*</span></label>
+                    <input type="text" id="destIp" placeholder="e.g., 10.0.0.5" value="10.0.0.5">
+                    <div class="help-text">IP address being attacked</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="packetCount">Packet Count <span class="required">*</span></label>
+                    <input type="number" id="packetCount" placeholder="e.g., 5000" value="5000" min="0">
+                    <div class="help-text">Number of packets detected (threshold: 1000)</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="attackType">Attack Type <span class="required">*</span></label>
+                    <select id="attackType">
+                        <option value="syn_flood">SYN Flood Attack</option>
+                        <option value="udp_flood">UDP Flood Attack</option>
+                        <option value="http_flood">HTTP Flood Attack</option>
+                        <option value="dns_flood">DNS Flood Attack</option>
+                        <option value="icmp_flood">ICMP Flood Attack</option>
+                        <option value="traffic_spike">Traffic Spike</option>
+                    </select>
+                    <div class="help-text">Type of DDoS attack detected</div>
+                </div>
+
+                <button onclick="detectAndMitigate()">🚀 Detect & Mitigate Attack</button>
+                <div id="detectionResponse" class="response"></div>
+            </div>
+
+            <!-- Direct Blockchain Operations -->
+            <div class="form-section">
+                <h3>⛓️ Direct Blockchain Operations</h3>
+                
+                <div class="form-group">
+                    <label for="txType">Transaction Type</label>
+                    <select id="txType">
+                        <option value="attack_report">Attack Report</option>
+                        <option value="mitigation">Mitigation Action</option>
+                        <option value="trust_update">Trust Update</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="directSourceIp">Source IP</label>
+                    <input type="text" id="directSourceIp" placeholder="192.168.1.200" value="192.168.1.200">
+                </div>
+
+                <div class="form-group">
+                    <label for="directTargetIp">Target IP</label>
+                    <input type="text" id="directTargetIp" placeholder="10.0.0.10" value="10.0.0.10">
+                </div>
+
+                <div class="form-group">
+                    <label for="severity">Severity (1-10)</label>
+                    <input type="range" id="severity" min="1" max="10" value="7" oninput="updateSeverityValue(this.value)">
+                    <div style="text-align: center; margin-top: 5px;">
+                        <span id="severityValue">7</span>/10 - <span id="severityLabel">High</span>
+                    </div>
+                </div>
+
+                <button onclick="addDirectTransaction()" class="secondary">📝 Submit to Blockchain</button>
+                <div id="directResponse" class="response"></div>
+            </div>
+
+            <!-- System Status & Metrics -->
+            <div class="form-section full-width">
+                <h3>📊 System Status & Monitoring</h3>
+                
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                    <button onclick="getSystemStatus()" class="success">🔍 System Status</button>
+                    <button onclick="getBlockchainData()" class="success">⛓️ Blockchain Data</button>
+                    <button onclick="getMetrics()" class="success">📈 Network Metrics</button>
+                    <button onclick="createBlock()" class="success">⛏️ Create Block</button>
+                    <button onclick="clearResponses()">🗑️ Clear Results</button>
+                </div>
+
+                <div id="statsDisplay" class="stats-grid" style="display: none;"></div>
+                <div id="statusResponse" class="response"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const BLOCKCHAIN_URL = 'http://localhost:9090';
+        const INTEGRATION_URL = 'http://localhost:8888';
+        
+        // Check server status on load
+        window.onload = function() {
+            checkAllServers();
+            setInterval(checkAllServers, 15000);
+        };
+
+        function updateSeverityValue(value) {
+            document.getElementById('severityValue').textContent = value;
+            const labels = ['', 'Very Low', 'Low', 'Low', 'Medium', 'Medium', 'Medium', 'High', 'High', 'Critical', 'Critical'];
+            document.getElementById('severityLabel').textContent = labels[value];
+        }
+
+        async function checkAllServers() {
+            // Check Blockchain
+            try {
+                const response = await fetch(`${BLOCKCHAIN_URL}/health`, { signal: AbortSignal.timeout(3000) });
+                if (response.ok) {
+                    document.getElementById('blockchainStatus').className = 'status-indicator online';
+                    document.getElementById('blockchainText').textContent = 'Connected ✅';
+                } else {
+                    throw new Error('Not OK');
+                }
+            } catch (error) {
+                document.getElementById('blockchainStatus').className = 'status-indicator';
+                document.getElementById('blockchainText').textContent = 'Offline ❌';
+            }
+
+            // Check Integration API
+            try {
+                const response = await fetch(`${INTEGRATION_URL}/health`, { signal: AbortSignal.timeout(3000) });
+                if (response.ok) {
+                    document.getElementById('integrationStatus').className = 'status-indicator online';
+                    document.getElementById('integrationText').textContent = 'Connected ✅';
+                } else {
+                    throw new Error('Not OK');
+                }
+            } catch (error) {
+                document.getElementById('integrationStatus').className = 'status-indicator';
+                document.getElementById('integrationText').textContent = 'Offline ❌';
+            }
+
+            // SDN status (always ready if integration is up)
+            document.getElementById('sdnStatus').className = 'status-indicator online';
+        }
+
+        async function detectAndMitigate() {
+            const data = {
+                controller_id: document.getElementById('controllerId').value,
+                switch_id: document.getElementById('switchId').value,
+                source_ip: document.getElementById('sourceIp').value,
+                dest_ip: document.getElementById('destIp').value,
+                packet_count: parseInt(document.getElementById('packetCount').value),
+                threshold: 1000,
+                attack_type: document.getElementById('attackType').value
+            };
+
+            if (!data.source_ip || !data.dest_ip || !data.packet_count) {
+                showResponse('detectionResponse', 'error', '❌ Error: Please fill in all required fields');
+                return;
+            }
+
+            try {
+                showResponse('detectionResponse', 'info', '⏳ Analyzing traffic and initiating mitigation...');
+
+                const response = await fetch(`${INTEGRATION_URL}/detect`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.detected) {
+                    const formatted = `🚨 DDoS ATTACK DETECTED & MITIGATED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📍 Attack Details:
+   • Source IP: ${result.source_ip}
+   • Target IP: ${result.dest_ip}
+   • Packet Count: ${result.packet_count}
+   • Severity: ${result.severity}/10
+   • Controller: ${result.controller_id}
+   • Switch: ${result.switch_id}
+
+🛡️ Mitigation Actions:
+   • Transaction ID: ${result.transaction_id}
+   • Rule ID: ${result.mitigation_rule_id}
+   • Status: ${result.status.toUpperCase()}
+   • Timestamp: ${result.timestamp}
+
+✅ Attack has been reported to blockchain and mitigation rules installed!`;
+
+                    showResponse('detectionResponse', 'success', formatted);
+                } else if (response.ok && !result.detected) {
+                    showResponse('detectionResponse', 'info', `ℹ️ Traffic is within normal parameters (${result.packet_count} packets, threshold: 1000)\n\nNo mitigation required.`);
+                } else {
+                    showResponse('detectionResponse', 'error', `❌ Error: ${JSON.stringify(result, null, 2)}`);
+                }
+
+            } catch (error) {
+                showResponse('detectionResponse', 'error', `❌ Connection Error: ${error.message}\n\nMake sure the integration API is running on port 8888.`);
+            }
+        }
+
+        async function addDirectTransaction() {
+            const transaction = {
+                id: `tx_${Date.now()}`,
+                type: document.getElementById('txType').value,
+                source_ip: document.getElementById('directSourceIp').value,
+                target_ip: document.getElementById('directTargetIp').value,
+                attack_type: document.getElementById('attackType').value,
+                severity: parseInt(document.getElementById('severity').value),
+                timestamp: Math.floor(Date.now() / 1000),
+                reporter_id: document.getElementById('controllerId').value,
+                signature: `sig_${Date.now()}`,
+                evidence: 'Direct blockchain submission via web interface'
+            };
+
+            try {
+                showResponse('directResponse', 'info', '⏳ Submitting transaction to blockchain...');
+
+                const response = await fetch(`${BLOCKCHAIN_URL}/transaction`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(transaction)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResponse('directResponse', 'success', `✅ Transaction submitted successfully!\n\nTransaction ID: ${transaction.id}\nPending transactions: ${result.pending_count || 'N/A'}`);
+                } else {
+                    showResponse('directResponse', 'error', `❌ Error: ${JSON.stringify(result, null, 2)}`);
+                }
+            } catch (error) {
+                showResponse('directResponse', 'error', `❌ Error: ${error.message}`);
+            }
+        }
+
+        async function getSystemStatus() {
+            try {
+                showResponse('statusResponse', 'info', '⏳ Fetching system status...');
+
+                const response = await fetch(`${INTEGRATION_URL}/status`);
+                const data = await response.json();
+
+                const formatted = `📊 SYSTEM STATUS REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔍 Detection Summary:
+   • Total Detections: ${data.total_detections}
+   • Total Mitigations: ${data.total_mitigations}
+
+⛓️ Blockchain Status:
+   • Chain Length: ${data.blockchain_status.chain_length} blocks
+   • Pending Transactions: ${data.blockchain_status.pending_transactions}
+   • Pending Flow Rules: ${data.blockchain_status.pending_flow_rules}
+   • Active Validators: ${data.blockchain_status.active_validators}
+
+🌐 Network Metrics:
+   • Network Load: ${(data.network_metrics.network_load * 100).toFixed(1)}%
+   • Throughput: ${data.network_metrics.throughput_tps.toFixed(2)} TPS
+   • Consensus Latency: ${data.network_metrics.consensus_latency.toFixed(0)}ms
+
+${data.recent_attacks && data.recent_attacks.length > 0 ? 
+'📋 Recent Attacks:\n' + data.recent_attacks.slice(-5).map((a, i) => 
+`   ${i+1}. ${a.source_ip} → ${a.dest_ip} (Severity: ${a.severity}/10)`).join('\n') : 
+'No recent attacks detected'}`;
+
+                showResponse('statusResponse', 'success', formatted);
+
+                // Update stats display
+                displayStats(data);
+
+            } catch (error) {
+                showResponse('statusResponse', 'error', `❌ Error: ${error.message}`);
+            }
+        }
+
+        async function getBlockchainData() {
+            try {
+                showResponse('statusResponse', 'info', '⏳ Fetching blockchain data...');
+
+                const response = await fetch(`${BLOCKCHAIN_URL}/blockchain`);
+                const data = await response.json();
+
+                const formatted = `⛓️ BLOCKCHAIN STATUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 Chain Information:
+   • Total Blocks: ${data.chain_length}
+   • Pending Transactions: ${data.pending_transactions}
+   • Pending Flow Rules: ${data.pending_flow_rules}
+   • Total Validators: ${data.total_validators}
+   • Active Validators: ${data.active_validators}
+
+📦 Latest Block:
+   • Index: #${data.latest_block.index}
+   • Hash: ${data.latest_block.hash}
+   • Validator: ${data.latest_block.validator_id}
+   • Transactions: ${data.latest_block.data.transactions.length}
+   • Flow Rules: ${data.latest_block.data.flow_rules.length}
+   • Timestamp: ${new Date(data.latest_block.timestamp * 1000).toLocaleString()}
+
+🌐 Network State:
+   • Active Nodes: ${data.network_state.active_nodes}/${data.network_state.total_nodes}
+   • Network Load: ${(data.network_state.network_load * 100).toFixed(1)}%
+   • Throughput: ${data.network_state.throughput_tps.toFixed(2)} TPS
+   • Sharding: ${data.network_state.sharding_enabled ? 'Enabled ✅' : 'Disabled'}`;
+
+                showResponse('statusResponse', 'success', formatted);
+            } catch (error) {
+                showResponse('statusResponse', 'error', `❌ Error: ${error.message}`);
+            }
+        }
+
+        async function getMetrics() {
+            try {
+                showResponse('statusResponse', 'info', '⏳ Fetching network metrics...');
+
+                const response = await fetch(`${BLOCKCHAIN_URL}/metrics`);
+                const data = await response.json();
+
+                const formatted = `📈 NETWORK PERFORMANCE METRICS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚡ Performance:
+   • Throughput: ${data.throughput_tps.toFixed(2)} TPS
+   • Consensus Latency: ${data.consensus_latency.toFixed(0)}ms
+   • Network Load: ${(data.network_load * 100).toFixed(1)}%
+
+📊 Blockchain:
+   • Total Blocks: ${data.total_blocks}
+   • Pending Transactions: ${data.pending_transactions}
+   • Pending Flow Rules: ${data.pending_flow_rules}
+
+👥 Nodes:
+   • Active Nodes: ${data.active_nodes}
+   • Total Nodes: ${data.total_nodes}
+   • Validators: ${data.validators}
+
+🛠️ System:
+   • Sharding: ${data.sharding_enabled ? 'Enabled' : 'Disabled'}
+   • Server Uptime: ${new Date(data.server_uptime * 1000).toLocaleString()}`;
+
+                showResponse('statusResponse', 'success', formatted);
+            } catch (error) {
+                showResponse('statusResponse', 'error', `❌ Error: ${error.message}`);
+            }
+        }
+
+        async function createBlock() {
+            try {
+                showResponse('statusResponse', 'info', '⏳ Creating new block...');
+
+                const response = await fetch(`${BLOCKCHAIN_URL}/create-block`, {
+                    method: 'POST',
+                    headers: { 'Validator-ID': 'web_validator' }
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResponse('statusResponse', 'success', `⛏️ Block created successfully!\n\nBlock Index: #${result.block_index}\nBlock Hash: ${result.block_hash}\nTransactions: ${result.transactions}\nFlow Rules: ${result.flow_rules}\nTimestamp: ${new Date(result.timestamp * 1000).toLocaleString()}`);
+                } else {
+                    showResponse('statusResponse', 'error', `❌ Error: ${JSON.stringify(result, null, 2)}`);
+                }
+            } catch (error) {
+                showResponse('statusResponse', 'error', `❌ Error: ${error.message}`);
+            }
+        }
+
+        function displayStats(data) {
+            const statsDiv = document.getElementById('statsDisplay');
+            statsDiv.style.display = 'grid';
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <h4>${data.total_detections}</h4>
+                    <p>Total Detections</p>
+                </div>
+                <div class="stat-card">
+                    <h4>${data.total_mitigations}</h4>
+                    <p>Mitigations Applied</p>
+                </div>
+                <div class="stat-card">
+                    <h4>${data.blockchain_status.chain_length}</h4>
+                    <p>Blockchain Blocks</p>
+                </div>
+                <div class="stat-card">
+                    <h4>${data.blockchain_status.active_validators}</h4>
+                    <p>Active Validators</p>
+                </div>
+            `;
+        }
+
+        function showResponse(elementId, type, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `response ${type}`;
+            element.style.display = 'block';
+            element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function clearResponses() {
+            document.querySelectorAll('.response').forEach(el => el.style.display = 'none');
+            document.getElementById('statsDisplay').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
